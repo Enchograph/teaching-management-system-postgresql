@@ -1,0 +1,27 @@
+实际 JDBC 自动化测试 | 2026-11-27（北京时间）
+命令：mvn -B -ntp verify
+数据库：Docker 容器中的 PostgreSQL 16.16，course_management_test
+运行环境：Temurin JDK 21.0.7 | Maven 3.9.16 | pgJDBC 42.7.11
+以下为 Surefire 与 Maven 的实际输出摘要。
+
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cn.edu.coursework.ApplicationTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.536 s -- in cn.edu.coursework.ApplicationTest
+[INFO] Running cn.edu.coursework.CliTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.314 s -- in cn.edu.coursework.CliTest
+[INFO] Running cn.edu.coursework.DatabaseTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in cn.edu.coursework.DatabaseTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jar:3.5.0:jar (default-jar) @ teaching-management-system ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  22.376 s
+[INFO] Finished at: 2026-11-27T15:34:12+08:00
+[INFO] ------------------------------------------------------------------------

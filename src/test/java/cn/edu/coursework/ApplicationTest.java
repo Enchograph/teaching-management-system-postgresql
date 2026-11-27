@@ -6,8 +6,10 @@ import cn.edu.coursework.service.EnrollmentService;
 import cn.edu.coursework.util.DBUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -113,9 +115,11 @@ class ApplicationTest {
 
     @Test
     void batchFailureRollsBackEarlierEnrollmentAndCounter() throws Exception {
-        assertThrows(SQLException.class, () -> enrollment.enroll(20, 1, 12));
-        assertEquals(0, scalar("SELECT count(*) FROM enrollments WHERE student_id=20 AND class_id=1"));
+        var error = assertThrows(SQLException.class, () -> enrollment.enroll(20, 1, 12));
+        assertEquals("23514", error.getSQLState());
+        assertEquals(0, scalar("SELECT count(*) FROM enrollments WHERE student_id=20 AND class_id IN (1, 12)"));
         assertEquals(2, scalar("SELECT enrolled_count FROM teaching_classes WHERE class_id=1"));
+        assertEquals(2, scalar("SELECT enrolled_count FROM teaching_classes WHERE class_id=12"));
     }
 
     @Test
@@ -278,5 +282,57 @@ class ApplicationTest {
         assertEquals(2, scalar("SELECT count(*) FROM enrollments e JOIN teaching_classes tc USING (class_id) " +
                 "WHERE e.student_id=1 AND tc.course_id=1"));
         assertTrue(enrollment.withdraw(1, 11));
+    }
+
+    @Test
+    void cliRunsJdbcWorkflowAndRecoversAfterRollback(@TempDir Path tempDir) throws Exception {
+        Path outputFile = tempDir.resolve("cli-output.txt");
+        String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+        var process = new ProcessBuilder(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", classpath, "cn.edu.coursework.Main")
+                .redirectErrorStream(true).redirectOutput(outputFile.toFile()).start();
+        try {
+            try (var input = process.getOutputStream()) {
+                String studentId = Long.toString(scalar("SELECT max(student_id) + 1 FROM students"));
+                String commands = String.join("\n",
+                        "1", "CLI2026", "命令行学生", "1", "", "2026",
+                        "2", "CLI2026",
+                        "3", studentId, "修改后学生", "",
+                        "2", "CLI2026",
+                        "4", studentId,
+                        "2", "CLI2026",
+                        "7", "20", "1,12",
+                        "7", "20", "1",
+                        "9", "20", "1", "88.50",
+                        "5", "S2026020",
+                        "8", "20", "1",
+                        "0", "");
+                input.write(commands.getBytes(StandardCharsets.UTF_8));
+            }
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "命令行流程未在规定时间内退出");
+            String output = Files.readString(outputFile, StandardCharsets.UTF_8);
+            assertEquals(0, process.exitValue(), output);
+            assertTrue(output.contains("添加成功，学生ID="), output);
+            assertTrue(output.contains("studentName=命令行学生"), output);
+            assertTrue(output.contains("修改成功"), output);
+            assertTrue(output.contains("studentName=修改后学生"), output);
+            assertTrue(output.contains("删除成功"), output);
+            assertTrue(output.contains("未找到学生"), output);
+            int rejected = output.indexOf("数据不符合业务规则");
+            assertTrue(rejected >= 0, output);
+            assertTrue(output.indexOf("选课成功，事务已提交") > rejected, output);
+            assertTrue(output.contains("成绩保存成功"), output);
+            assertTrue(output.lines().anyMatch(line -> line.contains("classCode=CLS2026001")
+                    && line.contains("grade=88.50")), output);
+            assertTrue(output.contains("退课成功"), output);
+            assertEquals(0, scalar("SELECT count(*) FROM students WHERE student_no='CLI2026'"));
+            assertEquals(0, scalar("SELECT count(*) FROM enrollments WHERE student_id=20 AND class_id IN (1, 12)"));
+            assertEquals(2, scalar("SELECT enrolled_count FROM teaching_classes WHERE class_id=1"));
+        } finally {
+            if (process.isAlive()) {
+                process.destroyForcibly();
+            }
+        }
     }
 }
