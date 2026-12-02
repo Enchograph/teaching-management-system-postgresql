@@ -1,0 +1,6 @@
+BEGIN
+NOTICE:  duplicate student_no rejected [23505]
+NOTICE:  missing department rejected [23503]
+NOTICE:  invalid grade rejected [23514]
+DO
+ROLLBACK
