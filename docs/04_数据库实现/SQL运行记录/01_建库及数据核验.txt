@@ -1,0 +1,40 @@
+CREATE DATABASE
+      current_database      |                           version                           
+----------------------------+-------------------------------------------------------------
+ course_sql_20261129_210110 | PostgreSQL 16.16, compiled by Visual C++ build 1944, 64-bit
+(1 row)
+
+BEGIN
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+COMMIT
+BEGIN
+INSERT 0 10
+INSERT 0 20
+INSERT 0 10
+INSERT 0 10
+INSERT 0 12
+INSERT 0 24
+COMMIT
+psql:sql/verify.sql:21: NOTICE:  departments: 10 rows
+psql:sql/verify.sql:21: NOTICE:  students: 20 rows
+psql:sql/verify.sql:21: NOTICE:  teachers: 10 rows
+psql:sql/verify.sql:21: NOTICE:  courses: 10 rows
+psql:sql/verify.sql:21: NOTICE:  teaching_classes: 12 rows
+psql:sql/verify.sql:21: NOTICE:  enrollments: 24 rows
+DO
